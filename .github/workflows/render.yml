@@ -1,0 +1,39 @@
+name: Render images
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/w vendor fonts img && cd /tmp/w && npm init -y >/dev/null
+          npm i three@0.170.0 playwright-core@1.49.1 @fontsource-variable/saira@5 @fontsource-variable/hanken-grotesk@5
+          cd "$GITHUB_WORKSPACE"
+          M=/tmp/w/node_modules
+          cp $M/three/build/three.module.min.js vendor/
+          cp $M/@fontsource-variable/saira/files/saira-latin-standard-normal.woff2 fonts/saira.woff2
+          cp $M/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2 fonts/hanken.woff2
+          python3 -m http.server 8123 >/dev/null 2>&1 &
+          sleep 2
+          cat > /tmp/w/r.cjs <<'JS'
+          const { chromium } = require('playwright-core'), fs = require('fs');
+          (async () => {
+            const b = await chromium.launch({ channel: process.env.CH || 'chrome', executablePath: process.env.EXE, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+            const p = await b.newPage(); p.on('pageerror', e => { console.log(e); process.exit(1); });
+            await p.goto('http://localhost:8123/_stills.html'); await p.waitForFunction('window.ready');
+            for (const n of ['hero', 'sheets', 'tubes', 'custom', 'hybrid', 'drone', 'aerospace', 'robotics', 'automotive']) {
+              const use = ['drone', 'aerospace', 'robotics', 'automotive', 'hero'].includes(n);
+              const u = await p.evaluate(`shot('${n}',${n === 'hero' ? 1100 : 1400},${use ? 1000 : 1050},${n === 'hero' ? 0 : .24})`);
+              fs.writeFileSync(`img/${n}.webp`, Buffer.from(u.split(',')[1], 'base64')); console.log(n);
+            }
+            const s = await b.newPage({ viewport: { width: 1200, height: 630 } });
+            await s.goto('http://localhost:8123/'); await s.waitForSelector('.stage.on', { state: 'attached', timeout: 60000 }); await s.waitForTimeout(12000);
+            await s.addStyleTag({ content: '.nav .l,.nav .btn,.apartbtn,.hero .btn{display:none!important}.hero h1{font-size:62px!important}' });
+            await s.waitForTimeout(800); await s.screenshot({ path: 'img/share.jpg', type: 'jpeg', quality: 88 }); await b.close();
+          })();
+          JS
+          node /tmp/w/r.cjs && ls -la img vendor fonts
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add img vendor fonts && git commit -m "Add rendered images, fonts and 3D library" && git push
