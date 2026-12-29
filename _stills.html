@@ -1,0 +1,69 @@
+<!doctype html><body style="margin:0;background:transparent"><script type="module">
+import { THREE, carbon, studio, slab, hole, rounded, tube, airframe } from './carbon.js';
+const violet = () => new THREE.MeshPhysicalMaterial({ color: 0x8a4dff, metalness: .35, roughness: .3, clearcoat: .6 });
+const alu = () => new THREE.MeshPhysicalMaterial({ color: 0xb4b4bc, metalness: 1, roughness: .32 });
+const dark = () => new THREE.MeshPhysicalMaterial({ color: 0x17171b, metalness: .9, roughness: .4 });
+const G = () => new THREE.Group();
+const airfoil = (c, t, camber = 0, n = 40) => { const s = new THREE.Shape(), up = [], lo = [];
+  for (let i = 0; i <= n; i++) { const x = (1 - Math.cos(Math.PI * i / n)) / 2;
+    const y = 5 * t * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x ** 3 - .1036 * x ** 4), k = camber * 4 * x * (1 - x);
+    up.push([x * c, (k + y) * c]); lo.push([x * c, (k - y) * c]); }
+  [...up, ...lo.reverse()].forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p)); return s; };
+const S = {
+  sheets() { const g = G(), m = carbon({ tile: 0.54 });
+    for (let i = 0; i < 5; i++) { const p = slab(rounded(3.6, 2.5, .05), .03 + i * .012, m, .006); p.rotation.set(-Math.PI / 2, 0, -.34 + i * .17); p.position.set(0, i * .17, 0); g.add(p); }
+    return { g, cam: [2.6, 3.8, 4.8], at: [.05, .15, .05], fov: 38 }; },
+  tubes() { const g = G(), R = [[0, .42, 0, .42, .06], [0, .3, .95, .3, .05], [0, .2, 1.62, .2, .04], [0, .5, -1.05, .5, .05]];
+    R.forEach(([x, y, z, r, w], i) => { const t = tube(3.5 - i * .25, r, w, carbon({ tile: 0.42, rotate: Math.PI / 4 })); t.position.set(-.12 * i, y, z); g.add(t); });
+    return { g, cam: [5.2, 2.7, 4.4], at: [.15, .35, .12], fov: 30 }; },
+  custom() { const g = G(), m = carbon({ tile: 0.48 });
+    const s = new THREE.Shape(); s.moveTo(-1.7, -1); s.lineTo(1.0, -1); s.quadraticCurveTo(1.3, -1, 1.45, -.75); s.lineTo(1.75, -.1); s.quadraticCurveTo(1.85, .15, 1.65, .35); s.lineTo(1.05, .92); s.quadraticCurveTo(.95, 1, .8, 1); s.lineTo(-.4, 1); s.quadraticCurveTo(-.6, 1, -.72, .85); s.lineTo(-1.1, .35); s.lineTo(-1.7, .2); s.quadraticCurveTo(-1.9, .15, -1.9, -.05); s.lineTo(-1.9, -.8); s.quadraticCurveTo(-1.9, -1, -1.7, -1);
+    hole(s, .85, 0, .42); hole(s, -1.5, -.62, .11); hole(s, -1.5, -.16, .11);
+    for (let k = 0; k < 6; k++) hole(s, .85 + .62 * Math.cos(k * Math.PI / 3 + .52), .62 * Math.sin(k * Math.PI / 3 + .52), .055);
+    const tri = new THREE.Path(); tri.moveTo(-1.05, -.72); tri.lineTo(.12, -.72); tri.lineTo(-.02, -.3); tri.lineTo(-.55, .25); tri.lineTo(-1.05, -.2); tri.closePath(); s.holes.push(tri);
+    const p = slab(s, .16, m, .02); p.rotation.x = -Math.PI / 2; p.position.y = .5; g.add(p);
+    const b = new THREE.Shape(); b.absarc(0, 0, .39, 0, Math.PI * 2, false); hole(b, 0, 0, .29); const ins = slab(b, .26, violet(), .015); ins.rotation.x = -Math.PI / 2; ins.position.set(.85, .5, 0); g.add(ins);
+    return { g, cam: [1.6, 4.2, 4.2], at: [0, .4, 0], fov: 32 }; },
+  hybrid() { const g = G(), c = carbon({ tile: 0.54 });
+    const ac = new THREE.MeshPhysicalMaterial({ color: 0x7a45ff, metalness: 0, roughness: .06, transparent: true, opacity: .62, clearcoat: 1, side: THREE.DoubleSide });
+    const vin = new THREE.MeshPhysicalMaterial({ color: 0xe9e8ee, roughness: .55 });
+    [[c, .07, 0], [ac, .13, .42], [c, .05, .86], [vin, .015, 1.2]].forEach(([m, d, y], i) => { const p = slab(rounded(3, 2.2, .1), d, m, .008); p.rotation.x = -Math.PI / 2; p.position.set(-.22 * i + .3, y, 0); g.add(p); });
+    return { g, cam: [3.4, 3.1, 4.9], at: [0, .52, 0], fov: 32 }; },
+  hero() { const a = airframe(); a.root.rotation.y = .35; const g = G(); g.add(a.root); return { g, cam: [0, 9.6*.56, 9.6*.83], at: [0, .05, 0], fov: 33 }; },
+  drone() { const a = airframe({ props: true }); a.root.position.y = .6; a.root.rotation.y = .3; const g = G(); g.add(a.root);
+    return { g, cam: [2.2, 4.3, 6.2], at: [0, .45, .1], fov: 34 }; },
+  aerospace() { const g = G(), m = carbon({ tile: 0.37 });
+    for (let i = 0; i < 7; i++) { const c = 2.5 - i * .13, s = airfoil(c, .17, .02);
+      [[.13, .055], [.3, .1], [.5, .092], [.68, .06], [.81, .033]].forEach(([x, r]) => i % 1 === 0 && hole(s, x * c, .017 * c, r * c * .62));
+      const r = slab(s, .035, m, .006); r.position.set(i * .06, 0, -i * .72); g.add(r); }
+    for (const [x, r] of [[.3, .1], [.68, .06]]) { const t = tube(5.1, r * 1.35, .03, carbon({ tile: 0.34, rotate: Math.PI / 4 })); t.rotation.y = Math.PI / 2 + .083 - x * .18; t.position.set(x * 2.5 + .18 - x * .39, .04, -2.1); g.add(t); }
+    const skin = airfoil(2.03, .175, .02), sk = slab(skin, 1.35, carbon({ tile: 0.48 }), .004); sk.position.set(.27, 0, -3.65); g.add(sk);
+    g.position.set(-1.2, .55, 2); g.rotation.y = 0; return { g, cam: [-4.2, 3.4, 4.4], at: [.05, .4, -.15], fov: 37 }; },
+  robotics() { const g = G();
+    const joint = (x, y, r = .36, w = .8) => { const j = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 64), dark()); j.rotation.x = Math.PI / 2; j.position.set(x, y, 0); g.add(j);
+      for (const z of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * .62, r * .62, .05, 48), violet()); c.rotation.x = Math.PI / 2; c.position.set(x, y, z * (w / 2 + .02)); g.add(c); } };
+    const link = (a, b, r) => { const d = new THREE.Vector2(b[0] - a[0], b[1] - a[1]), t = tube(d.length() - .5, r, .05, carbon({ tile: 0.41, rotate: Math.PI / 4 })); t.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0); t.rotation.z = d.angle(); g.add(t); };
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.62, .72, .35, 64), dark()); base.position.set(-1.5, .175, 0); g.add(base);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.34, .42, .5, 64), alu()); post.position.set(-1.5, .55, 0); g.add(post);
+    const A = [-1.5, 1.05], B = [-.55, 3.05], C = [1.5, 2.55], D = [1.85, 1.75]; joint(...A, .42, .9); link(A, B, .25); joint(...B, .36, .8); link(B, C, .19); joint(...C, .27, .6);
+    const w = tube(.55, .14, .03, carbon({ tile: 0.34 })); w.rotation.z = -1.16; w.position.set(1.66, 2.15, 0); g.add(w);
+    const f = carbon({ tile: 0.34 }); for (const s of [-1, 1]) { const k = new THREE.Shape(); k.moveTo(0, 0); k.lineTo(.3 * s, -.12); k.lineTo(.32 * s, -.6); k.lineTo(.12 * s, -.8); k.lineTo(.16 * s, -.3); k.lineTo(0, -.2); k.closePath(); const p = slab(k, .14, f, .01); p.position.set(1.8, 1.92, 0); p.rotation.z = .3; g.add(p); }
+    return { g, cam: [2.6, 2.7, 7.4], at: [.1, 1.75, 0], fov: 33 }; },
+  automotive() { const g = G(), m = carbon({ tile: 0.48 });
+    const wing = slab(airfoil(1.25, .12, -.07), 4.6, m, .004); wing.position.set(-.55, 1.3, 0); wing.rotation.z = .12; g.add(wing);
+    const flap = slab(airfoil(.55, .11, -.09), 4.6, m, .004); flap.position.set(.62, 1.52, 0); flap.rotation.z = .5; g.add(flap);
+    for (const z of [-2.35, 2.35]) { const s = new THREE.Shape(); s.moveTo(-.85, .75); s.lineTo(1.05, .6); s.quadraticCurveTo(1.35, .65, 1.35, .95); s.lineTo(1.35, 1.85); s.quadraticCurveTo(1.35, 2.05, 1.1, 2.02); s.lineTo(-.55, 1.62); s.quadraticCurveTo(-.85, 1.55, -.9, 1.25); s.closePath(); const p = slab(s, .05, m, .01); p.position.z = z; g.add(p); }
+    for (const z of [-.8, .8]) { const s = new THREE.Shape(); s.moveTo(.1, 0); s.lineTo(.75, 0); s.quadraticCurveTo(.4, .7, .28, 1.28); s.lineTo(-.25, 1.24); s.quadraticCurveTo(-.05, .6, .1, 0); hole(s, .24, .42, .1); hole(s, .13, .75, .085); const p = slab(s, .07, m, .01); p.position.z = z; g.add(p); const f = new THREE.Mesh(new THREE.BoxGeometry(.9, .06, .35), violet()); f.position.set(.42, .02, z); g.add(f); }
+    return { g, cam: [4.6, 4.3, 5.0], at: [.1, .95, .1], fov: 38 }; },
+};
+window.shot = async (name, w, h, shadow = .3) => {
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(w, h); r.setPixelRatio(1);
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; r.shadowMap.enabled = true; r.shadowMap.type = THREE.VSMShadowMap;
+  const sc = new THREE.Scene(), key = studio(r, sc), d = S[name](); sc.add(d.g);
+  d.g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = false, o.castShadow = true; });
+  key.castShadow = true; key.position.set(-1.6, 9, 2.4); key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 9; key.shadow.blurSamples = 20; Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
+  const f = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.ShadowMaterial({ opacity: shadow })); f.rotation.x = -Math.PI / 2; f.position.y = -.05; f.receiveShadow = true; if (shadow) sc.add(f);
+  const cam = new THREE.PerspectiveCamera(d.fov, w / h, .1, 100); cam.position.set(...d.cam); cam.lookAt(...d.at); r.render(sc, cam);
+  const u = r.domElement.toDataURL('image/webp', .86); r.dispose(); return u; };
+window.ready = 1;
+</script>
