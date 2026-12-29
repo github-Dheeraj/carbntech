@@ -4,10 +4,10 @@
    in about a minute. Leave a line as "" and it stays hidden.
    ------------------------------------------------------------------ */
 window.CONTACT = {
-  phone:     "",   // e.g. "+91 98765 43210"
-  whatsapp:  "",   // e.g. "+91 98765 43210"
-  email:     "",   // e.g. "sales@carbntech.com"
-  address:   "",   // e.g. "Plot 1, Industrial Area, City 400001"
+  phone:     "8412022949, 9322418319",   // e.g. "+91 98765 43210"
+  whatsapp:  "84120 22949",   // e.g. "+91 98765 43210"
+  email:     "abhijeet@carbntech.com",   // e.g. "sales@carbntech.com"
+  address:   "STPI, T 17, opp. Garware Stadium, MIDC, Chilkalthana, Chhatrapati Sambhaji Nagar, Maharashtra 431006",   // e.g. "Plot 1, Industrial Area, City 400001"
   instagram: "",   // e.g. "https://instagram.com/yourpage"
   linkedin:  ""    // e.g. "https://linkedin.com/company/yourpage"
 };
