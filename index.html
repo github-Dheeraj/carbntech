@@ -196,7 +196,9 @@ img{display:block;max-width:100%}
 .contact{background:var(--violet);color:#fff;padding-block:clamp(72px,9vw,120px)}
 .contact .wrap{display:grid;grid-template-columns:5fr 7fr;gap:44px 64px}
 .contact .lead{margin-top:20px;font-size:19px;max-width:36ch}
-.details{margin:36px 0 0;display:grid;gap:18px}
+.act{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.act:empty{display:none}
+.details{margin:32px 0 0;display:grid;gap:18px}
 .details dt{font-size:15px;color:#ddd1ff}
 .details dd{margin:2px 0 0;font:560 21px/1.3 Saira,sans-serif;font-stretch:112%;overflow-wrap:anywhere}
 .details a{text-underline-offset:4px;text-decoration-thickness:1px}
@@ -220,6 +222,7 @@ form .btn[disabled]{opacity:.6;cursor:progress}
 <section class="contact" id="contact"><div class="wrap">
   <div><h2>Tell us what you need made</h2>
     <p class="lead">Share the part, the quantity and when you need it. We will reply with questions or a quote.</p>
+    <div class="act" id="act"></div>
     <dl class="details" id="details"></dl></div>
   <form id="form" novalidate>
     <label>Name<input id="f-name" name="entry.682045602" autocomplete="name" required></label>
@@ -246,7 +249,6 @@ footer .logo{color:#fff}
   <span>Shanik AG Private Limited<br>GSTIN 27ABNCS2377M1ZK</span><span>© <span id="yr">2026</span> CarbnTech</span>
 </div></footer>
 
-<script src="contact.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -278,23 +280,35 @@ tabs.addEventListener('keydown', e => {
 });
 show(0);
 
-/* Contact details come from contact.js */
-const c = window.CONTACT || {}, box = $('#details');
-const rows = [
-  ['Phone', c.phone, v => 'tel:' + v.replace(/[^+\d]/g, '')],
-  ['WhatsApp', c.whatsapp, v => 'https://wa.me/' + v.replace(/\D/g, '')],
-  ['Email', c.email, v => 'mailto:' + v],
-  ['Address', c.address],
-  ['Instagram', c.instagram, v => v], ['LinkedIn', c.linkedin, v => v],
-];
-for (const [name, value, href] of rows) {
-  if (!value) continue;
-  const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
-  dt.textContent = name;
-  const text = value.replace(/^https?:\/\/(www\.)?/, '');
-  if (href) { const a = document.createElement('a'); a.href = href(value); a.textContent = text; dd.append(a); } else dd.textContent = text;
-  d.append(dt, dd); box.append(d);
+/* Contact details come from contact.js. The time in the address skips old saved copies. */
+const list = v => (v || '').split(/[,;]/).map(x => x.trim()).filter(Boolean);
+const digits = v => { const d = v.replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
+const pretty = v => digits(v).replace(/^91(\d{5})(\d{5})$/, '+91 $1 $2');
+function contacts() {
+  const c = window.CONTACT || {}, box = $('#details'), act = $('#act');
+  const link = (text, href, cls) => {
+    const a = document.createElement('a'); a.href = href; a.textContent = text;
+    if (cls) a.className = cls;
+    if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; }
+    return a;
+  };
+  const row = (name, items) => {
+    if (!items.length) return;
+    const d = document.createElement('div'), dt = document.createElement('dt'); dt.textContent = name; d.append(dt);
+    for (const x of items) { const dd = document.createElement('dd'); dd.append(x); d.append(dd); }
+    box.append(d);
+  };
+  const wa = list(c.whatsapp)[0], mail = list(c.email);
+  if (wa) act.append(link('Chat on WhatsApp', `https://wa.me/${digits(wa)}?text=${encodeURIComponent('Hi CarbnTech, I would like a quote for a carbon fiber part.')}`, 'btn white'));
+  if (mail.length) act.append(link('Email us', `mailto:${mail.join(',')}?subject=${encodeURIComponent('Carbon fiber enquiry')}`, 'btn white'));
+  row('Phone', list(c.phone).map(p => link(pretty(p), 'tel:+' + digits(p))));
+  row('Email', mail.map(m => link(m, 'mailto:' + m)));
+  row('Address', c.address ? [c.address] : []);
+  for (const [name, url] of [['Instagram', c.instagram], ['LinkedIn', c.linkedin]])
+    row(name, url ? [link(url.replace(/^https?:\/\/(www\.)?/, ''), url)] : []);
 }
+const cs = document.createElement('script');
+cs.src = 'contact.js?t=' + Math.floor(Date.now() / 60000); cs.onload = contacts; document.head.append(cs);
 
 /* Enquiries go to the "CarbnTech enquiry" Google Form */
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScDNx95zdx1Htt11RNsM21WYwBWGD4tfJnRCc_KU_E5U9Eqhw/';
